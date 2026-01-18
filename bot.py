@@ -16,7 +16,9 @@ def handle_help(message):
 /show_city <название> - показать город на карте
 /remember_city <название> - сохранить город в избранное
 /show_my_cities - показать все сохраненные города
-/distance <город1> <город2> - показать расстояние между городами"""
+/distance <город1> <город2> - показать расстояние между городами
+/set_color <цвет> - установить цвет маркеров (red, blue, green, yellow, purple, cyan)
+/get_color - показать текущий цвет маркеров"""
     bot.send_message(message.chat.id, help_text)
 
 
@@ -27,7 +29,7 @@ def handle_show_city(message):
         coords = manager.get_coordinates(city_name)
         if coords:
             path = f'city_{message.chat.id}.png'
-            manager.create_grapf(path, [city_name])
+            manager.create_grapf(path, [city_name], user_id=message.chat.id)
             with open(path, 'rb') as photo:
                 bot.send_photo(message.chat.id, photo)
 
@@ -58,7 +60,7 @@ def handle_distance(message):
         city1 = parts[1]
         city2 = parts[2]
         path = f'distance_{message.chat.id}.png'
-        manager.draw_distance(city1, city2, path)
+        manager.draw_distance(city1, city2, path, user_id=message.chat.id)
         with open(path, 'rb') as photo:
             bot.send_photo(message.chat.id, photo)
         import os
@@ -72,7 +74,7 @@ def handle_show_visited_cities(message):
         cities = manager.select_cities(message.chat.id)
         if cities:
             path = f'cities_{message.chat.id}.png'
-            manager.create_grapf(path, cities)
+            manager.create_grapf(path, cities, user_id=message.chat.id)
             with open(path, 'rb') as photo:
                 bot.send_photo(message.chat.id, photo)
             import os
@@ -84,7 +86,34 @@ def handle_show_visited_cities(message):
     except Exception as e:
         bot.send_message(message.chat.id, f'Ошибка: {str(e)}')
 
+@bot.message_handler(commands=['set_color'])
+def handle_set_color(message):
+    try:
+        parts = message.text.split()
+        if len(parts) < 2:
+            colors = 'red, blue, green, yellow, purple, cyan'
+            bot.send_message(message.chat.id, f'Используй: /set_color <цвет>\nДоступные цвета: {colors}')
+            return
+        color = parts[1].lower()
+        available_colors = ['red', 'blue', 'green', 'yellow', 'purple', 'cyan']
+        if color in available_colors:
+            manager.set_marker_color(message.chat.id, color)
+            bot.send_message(message.chat.id, f'✅ Цвет маркеров изменен на {color}')
+        else:
+            colors = ', '.join(available_colors)
+            bot.send_message(message.chat.id, f'❌ Неизвестный цвет. Доступные: {colors}')
+    except Exception as e:
+        bot.send_message(message.chat.id, f'Ошибка: {str(e)}')
+
+@bot.message_handler(commands=['get_color'])
+def handle_get_color(message):
+    try:
+        color = manager.get_marker_color(message.chat.id)
+        bot.send_message(message.chat.id, f'Ваш текущий цвет маркеров: {color}')
+    except Exception as e:
+        bot.send_message(message.chat.id, f'Ошибка: {str(e)}')
 
 if __name__=="__main__":
     manager = DB_Map(DATABASE)
+    manager.create_user_table()
     bot.polling()
