@@ -59,10 +59,65 @@ class DB_Map():
             return coordinates
 
     def create_grapf(self, path, cities):
-        pass
+        """Создает карту с отмеченными городами"""
+        fig = plt.figure(figsize=(12, 8))
+        ax = fig.add_subplot(1, 1, 1, projection=ccrs.PlateCarree())
         
-    def draw_distance(self, city1, city2):
-        pass
+        ax.coastlines()
+        ax.gridlines()
+        
+        for city_name in cities:
+            coords = self.get_coordinates(city_name)
+            if coords:
+                lat, lng = coords
+                ax.plot(lng, lat, 'ro', markersize=10, transform=ccrs.PlateCarree())
+                ax.text(lng, lat + 2, city_name, fontsize=10, ha='center', transform=ccrs.PlateCarree())
+        
+        plt.savefig(path, dpi=100, bbox_inches='tight')
+        plt.close()
+        
+    def draw_distance(self, city1, city2, path):
+        """Рисует расстояние между двумя городами на карте"""
+        coords1 = self.get_coordinates(city1)
+        coords2 = self.get_coordinates(city2)
+        
+        if not coords1 or not coords2:
+            raise ValueError(f'Один из городов не найден')
+        
+        lat1, lng1 = coords1
+        lat2, lng2 = coords2
+        
+        fig = plt.figure(figsize=(12, 8))
+        ax = fig.add_subplot(1, 1, 1, projection=ccrs.PlateCarree())
+        
+        ax.coastlines()
+        ax.gridlines()
+        
+        # Отмечаем города
+        ax.plot(lng1, lat1, 'go', markersize=12, transform=ccrs.PlateCarree(), label=city1)
+        ax.plot(lng2, lat2, 'bo', markersize=12, transform=ccrs.PlateCarree(), label=city2)
+        
+        # Рисуем линию между городами
+        ax.plot([lng1, lng2], [lat1, lat2], 'r--', linewidth=2, transform=ccrs.PlateCarree())
+        
+        # Добавляем подписи
+        ax.text(lng1, lat1 + 2, city1, fontsize=10, ha='center', transform=ccrs.PlateCarree())
+        ax.text(lng2, lat2 + 2, city2, fontsize=10, ha='center', transform=ccrs.PlateCarree())
+        
+        # Вычисляем расстояние
+        import math
+        R = 6371  # Радиус Земли в км
+        dlat = math.radians(lat2 - lat1)
+        dlng = math.radians(lng2 - lng1)
+        a = math.sin(dlat/2)**2 + math.cos(math.radians(lat1)) * math.cos(math.radians(lat2)) * math.sin(dlng/2)**2
+        c = 2 * math.asin(math.sqrt(a))
+        distance = R * c
+        
+        ax.set_title(f'Расстояние между {city1} и {city2}: {distance:.2f} км', fontsize=14)
+        ax.legend()
+        
+        plt.savefig(path, dpi=100, bbox_inches='tight')
+        plt.close()
 
 
 if __name__=="__main__":
